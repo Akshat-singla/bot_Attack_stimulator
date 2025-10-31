@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureDApp F1 MEV Defense System</title>
+    <style>
+        body {
+            font-family: 'Formula1', sans-serif;
+            background-color: #0d0d0d;
+            color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @font-face {
+            font-family: 'Formula1';
+            src: url('https://db.onlinewebfonts.com/t/3e52f58e1363721345d3c8c12a808064.woff2') format('woff2');
+            /* Example, host your own if needed */
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-gap: 20px;
+            margin-top: 20px;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #e10600;
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #ccc;
+        }
+
+        .card {
+            background-color: #1a1a1a;
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card h2 {
+            color: #e10600;
+            margin-top: 0;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .section-title {
+            color: #00f0ff;
+            font-size: 1.5em;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        .audit-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .audit-report {
+            display: flex;
+            align-items: center;
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+
+        .audit-report img {
+            width: 100px;
+            height: 100px;
+            margin-right: 20px;
+            border-radius: 5px;
+            object-fit: cover;
+            border: 1px solid #e10600;
+        }
+
+        .audit-info {
+            flex-grow: 1;
+        }
+
+        .audit-info h3 {
+            margin: 0;
+            color: #00f0ff;
+            font-size: 1.2em;
+        }
+
+        .audit-info p {
+            margin: 5px 0 0;
+            font-size: 0.9em;
+            color: #bbb;
+        }
+
+        .audit-info span {
+            font-weight: bold;
+        }
+
+        .score-bad {
+            color: #e10600;
+        }
+
+        .score-good {
+            color: #00ff00;
+        }
+
+        .vulnerability {
+            color: #ffeb3b;
+        }
+
+        .dashboard-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .dashboard-controls button {
+            background-color: #e10600;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+        }
+
+        .dashboard-controls button:hover {
+            background-color: #ff3300;
+        }
+
+        .dashboard-controls button.green {
+            background-color: #00a000;
+        }
+
+        .dashboard-controls button.green:hover {
+            background-color: #00c000;
+        }
+
+        .telemetry-display {
+            flex-grow: 1;
+            margin-top: 20px;
+        }
+
+        .telemetry-display h3 {
+            color: #00f0ff;
+            margin-bottom: 10px;
+        }
+
+        .log-entry {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+        }
+
+        .log-entry.critical {
+            background-color: #400000;
+            border-color: #e10600;
+            color: #ffaaaa;
+        }
+
+        .log-entry.success {
+            background-color: #002000;
+            border-color: #00ff00;
+            color: #aaffaa;
+        }
+
+        .log-entry.info {
+            background-color: #11112a;
+            border-color: #00f0ff;
+            color: #aaffff;
+        }
+
+        .log-entry.warning {
+            background-color: #332000;
+            border-color: #ffeb3b;
+            color: #fff0b0;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric-item {
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+
+        .metric-item h4 {
+            margin: 0 0 5px 0;
+            color: #ccc;
+            font-size: 1em;
+        }
+
+        .metric-item p {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .metric-loss {
+            color: #e10600;
+        }
+
+        .metric-gain {
+            color: #00ff00;
+        }
+
+        .contract-info p {
+            font-size: 0.9em;
+            margin: 5px 0;
+        }
+
+        .contract-info span {
+            font-weight: bold;
+            color: #00f0ff;
+        }
+
+        .f1-car-graphic {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .f1-car-graphic img {
+            max-width: 80%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(225, 6, 0, 0.5);
+        }
+
+        .image-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>SecureDApp F1 MEV Defense System</h1>
+        <p>Protecting Pit Stop Trades from Adversarial MEV Bots with Smart Contract Hardening</p>
+    </div>
+
+    <div class="image-container">
+        <img src="https://i.imgur.com/your-f1-car-image.png" alt="F1 MEV Defense">
+    </div>
+
+    <div class="container">
+        <div class="card full-width">
+            <h2 class="section-title">Phase I: Smart Contract Hardening (SecureDApp Audit Express)</h2>
+            <div class="audit-section">
+                <div class="audit-report">
+                    <img src="https://i.imgur.com/yv8s56B.png" alt="Vulnerable Contract Audit"
+                        title="SecureDApp Audit Express Report (Vulnerable)">
+                    <div class="audit-info">
+                        <h3>Vulnerable PitStopSupplySwap.sol</h3>
+                        <p>Initial Audit Score: <span class="score-bad">D (35%)</span></p>
+                        <p>Key Vulnerability: <span class="vulnerability">Critical - Missing Slippage Control (MEV
+                                Exploit)</span></p>
+                        <p>Identified an open attack vector for sandwich bots.</p>
+                    </div>
+                </div>
+                <div class="audit-report">
+                    <img src="https://i.imgur.com/rNn60fT.png" alt="Hardened Contract Audit"
+                        title="SecureDApp Audit Express Report (Hardened)">
+                    <div class="audit-info">
+                        <h3>HardenedPitStopSupplySwap.sol</h3>
+                        <p>Final Audit Score: <span class="score-good">A+ (98%)</span></p>
+                        <p>Key Vulnerability: <span class="score-good">RESOLVED - Slippage Control Implemented</span>
+                        </p>
+                        <p>Validated the fix and closed the MEV attack vector.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">Phase II: MEV Simulation & Live Telemetry</h2>
+            <div class="dashboard-controls">
+                <button id="simulateAttack">Simulate ATTACK Run (Vulnerable Tx)</button>
+                <button id="simulateProtected" class="green">Simulate PROTECTED Run (Hardened Tx)</button>
+                <button id="resetDemo">Reset Simulation</button>
+            </div>
+            <div class="telemetry-display">
+                <h3>Telemetry Log (<span id="currentStatus">Idle</span>)</h3>
+                <div id="log"
+                    style="height: 300px; background-color: #000; border: 1px solid #e10600; overflow-y: scroll; padding: 10px; border-radius: 8px;">
+                    <div class="log-entry info">System Ready. Awaiting Simulation Command...</div>
+                </div>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-item">
+                    <h4>Simulated MEV Profit/Loss</h4>
+                    <p id="mevLoss" class="metric-loss">0.00 TYRE</p>
+                </div>
+                <div class="metric-item">
+                    <h4>User Value Secured</h4>
+                    <p id="valueSecured" class="metric-gain">0.00 TYRE</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="section-title">Deployed Contract Information (Sepolia Testnet)</h2>
+            <div class="contract-info">
+                <p><span>FUEL Token:</span> <a href="" id="fuelTokenLink" target="_blank"></a></p>
+                <p><span>TYRE Token:</span> <a href="" id="tyreTokenLink" target="_blank"></a></p>
+                <p><span>Vulnerable Swap:</span> <a href="" id="vulnerableSwapLink" target="_blank"></a></p>
+                <p><span>Hardened Swap:</span> <a href="" id="hardenedSwapLink" target="_blank"></a></p>
+                <p><span>User Address:</span> <span id="userAddress">0xDemoUser...</span></p>
+                <p><span>Bot Address:</span> <span id="botAddress">0xMevBot...</span></p>
+            </div>
+            <h2 class="section-title" style="margin-top: 30px;">F1 Use Case & Actionable Advice</h2>
+            <p>Our solution applies to critical, time-sensitive "pit stop" transactions where F1 teams swap vital
+                supplies (e.g., Fuel Units for Tyre Sets). Without MEV defense, rival bots can exploit price swings,
+                causing teams to lose valuable resources and crucial seconds. SecureDApp's Full-Cycle Defense ensures
+                fair execution and protects strategic advantage.</p>
+            <p style="color: #00f0ff;">**Recommended Action:** Integrate SecureDApp Audit Express into your CI/CD
+                pipeline and deploy hardened contracts with built-in slippage controls, or utilize transaction privacy
+                tools for critical operations.</p>
+        </div>
+    </div>
+
+    <script>
+        const CONTRACT_ADDRESSES = {
+            FUEL_TOKEN: "0xYourFuelUnitsTokenAddress", // <<< UPDATE THIS
+            TYRE_TOKEN: "0xYourTyreSetsTokenAddress", // <<< UPDATE THIS
+            VULNERABLE_SWAP: "0xYourVulnerableSwapAddress", // <<< UPDATE THIS
+            HARDENED_SWAP: "0xYourHardenedSwapAddress", // <<< UPDATE THIS
+            USER_ADDRESS: "0xDemoUserAddress", // You can use your deployer address for simplicity
+            BOT_ADDRESS: "0xMevBotAddress" // A separate address you control for the bot simulation
+        };
+
+        const ETHER_SCAN_BASE = "https://sepolia.etherscan.io/address/";
+
+        document.getElementById('fuelTokenLink').href = ETHER_SCAN_BASE + CONTRACT_ADDRESSES.FUEL_TOKEN;
+        document.getElementById('fuelTokenLink').textContent = CONTRACT_ADDRESSES.FUEL_TOKEN;
+        document.getElementById('tyreTokenLink').href = ETHER_SCAN_BASE + CONTRACT_ADDRESSES.TYRE_TOKEN;
+        document.getElementById('tyreTokenLink').textContent = CONTRACT_ADDRESSES.TYRE_TOKEN;
+        document.getElementById('vulnerableSwapLink').href = ETHER_SCAN_BASE + CONTRACT_ADDRESSES.VULNERABLE_SWAP;
+        document.getElementById('vulnerableSwapLink').textContent = CONTRACT_ADDRESSES.VULNERABLE_SWAP;
+        document.getElementById('hardenedSwapLink').href = ETHER_SCAN_BASE + CONTRACT_ADDRESSES.HARDENED_SWAP;
+        document.getElementById('hardenedSwapLink').textContent = CONTRACT_ADDRESSES.HARDENED_SWAP;
+        document.getElementById('userAddress').textContent = CONTRACT_ADDRESSES.USER_ADDRESS;
+        document.getElementById('botAddress').textContent = CONTRACT_ADDRESSES.BOT_ADDRESS;
+
+        const logElement = document.getElementById('log');
+        const mevLossElement = document.getElementById('mevLoss');
+        const valueSecuredElement = document.getElementById('valueSecured');
+        const currentStatusElement = document.getElementById('currentStatus');
+
+        let simulationRunning = false;
+        let mevProfit = 0;
+        let securedValue = 0;
+
+        function appendLog(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.classList.add('log-entry', type);
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logElement.appendChild(entry);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        function updateMetrics() {
+            mevLossElement.textContent = `${mevProfit.toFixed(2)} TYRE`;
+            valueSecuredElement.textContent = `${securedValue.toFixed(2)} TYRE`;
+            mevLossElement.classList.toggle('metric-loss', mevProfit > 0);
+            valueSecuredElement.classList.toggle('metric-gain', securedValue > 0);
+        }
+
+        async function simulateAttack() {
+            if (simulationRunning) return;
+            simulationRunning = true;
+            mevProfit = 0;
+            securedValue = 0;
+            logElement.innerHTML = '';
+            updateMetrics();
+            currentStatusElement.textContent = "ATTACK SIMULATION ACTIVE";
+            currentStatusElement.style.color = "#e10600";
+
+            appendLog("--- SIMULATING MEV SANDWICH ATTACK ON VULNERABLE CONTRACT ---", 'critical');
+            await new Promise(r => setTimeout(r, 1500));
+            appendLog(`USER (${CONTRACT_ADDRESSES.USER_ADDRESS.substring(0, 6)}...) initiates swap: 100 FUEL for TYRE.`, 'info');
+            await new Promise(r => setTimeout(r, 1000));
+            appendLog("MEV BOT detects pending USER transaction in public mempool.", 'warning');
+            await new Promise(r => setTimeout(r, 1500));
+
+            // Front-run
+            appendLog(`BOT (${CONTRACT_ADDRESSES.BOT_ADDRESS.substring(0, 6)}...) executes FRONT-RUN: Buys 20 FUEL for 21 TYRE.`, 'critical');
+            appendLog("Vulnerable Swap Contract price shifts significantly.", 'critical');
+            mevProfit += 1.0; // Simulate initial profit for bot from price movement
+            updateMetrics();
+            await new Promise(r => setTimeout(r, 2000));
+
+            // User's Tx
+            appendLog("USER transaction executes on the VULNERABLE SWAP contract.", 'info');
+            const expectedUserTYRE = 99.7; // Expected without attack
+            const actualUserTYRE = 80.0; // Simulated amount due to attack
+            appendLog(`USER received ${actualUserTYRE.toFixed(2)} TYRE (expected ${expectedUserTYRE.toFixed(2)} TYRE).`, 'critical');
+            appendLog(`USER SUFFERS LOSS: ${(expectedUserTYRE - actualUserTYRE).toFixed(2)} TYRE due to price manipulation.`, 'critical');
+            mevProfit += (expectedUserTYRE - actualUserTYRE); // Bot profits from user's loss
+            updateMetrics();
+            await new Promise(r => setTimeout(r, 2500));
+
+            // Back-run
+            appendLog(`BOT executes BACK-RUN: Sells 20 TYRE for 22 FUEL.`, 'critical');
+            appendLog("BOT successfully extracted MEV profit.", 'critical');
+            mevProfit += 1.0; // Simulate more profit for bot
+            updateMetrics();
+            await new Promise(r => setTimeout(r, 2000));
+
+            appendLog(`--- ATTACK COMPLETE --- Total MEV Profit: ${mevProfit.toFixed(2)} TYRE`, 'critical');
+            currentStatusElement.textContent = "ATTACK COMPLETE";
+            simulationRunning = false;
+        }
+
+        async function simulateProtected() {
+            if (simulationRunning) return;
+            simulationRunning = true;
+            mevProfit = 0;
+            securedValue = 0;
+            logElement.innerHTML = '';
+            updateMetrics();
+            currentStatusElement.textContent = "PROTECTION SIMULATION ACTIVE";
+            currentStatusElement.style.color = "#00ff00";
+
+            appendLog("--- SIMULATING PROTECTED SWAP ON HARDENED CONTRACT (via Flashbots-like system) ---", 'success');
+            await new Promise(r => setTimeout(r, 1500));
+            appendLog(`USER (${CONTRACT_ADDRESSES.USER_ADDRESS.substring(0, 6)}...) initiates swap: 100 FUEL for TYRE. (Via PRIVATE bundle)`, 'info');
+            await new Promise(r => setTimeout(r, 1000));
+            appendLog("MEV BOT detects no pending USER transaction in public mempool (transaction is private).", 'info');
+            await new Promise(r => setTimeout(r, 1500));
+
+            // User's Tx with protection
+            appendLog("USER transaction executes on the HARDENED SWAP contract.", 'success');
+            const expectedUserTYRE = 99.7; // Expected with protection
+            const actualUserTYRE = 99.7; // Simulated amount due to no attack
+            appendLog(`USER received ${actualUserTYRE.toFixed(2)} TYRE (expected ${expectedUserTYRE.toFixed(2)} TYRE).`, 'success');
+            appendLog("Slippage control prevented any price manipulation.", 'success');
+            securedValue += actualUserTYRE;
+            updateMetrics();
+            await new Promise(r => setTimeout(r, 2000));
+
+            appendLog("MEV BOT attempted a front-run, but the private transaction was unseen or failed slippage checks, resulting in 0 profit.", 'info');
+            updateMetrics();
+            await new Promise(r => setTimeout(r, 1500));
+
+            appendLog(`--- PROTECTION SUCCESSFUL --- User Value Secured: ${securedValue.toFixed(2)} TYRE`, 'success');
+            currentStatusElement.textContent = "PROTECTION COMPLETE";
+            simulationRunning = false;
+        }
+
+        function resetDemo() {
+            if (simulationRunning) return;
+            logElement.innerHTML = '<div class="log-entry info">System Ready. Awaiting Simulation Command...</div>';
+            mevProfit = 0;
+            securedValue = 0;
+            updateMetrics();
+            currentStatusElement.textContent = "Idle";
+            currentStatusElement.style.color = "#f0f0f0";
+        }
+
+        document.getElementById('simulateAttack').addEventListener('click', simulateAttack);
+        document.getElementById('simulateProtected').addEventListener('click', simulateProtected);
+        document.getElementById('resetDemo').addEventListener('click', resetDemo);
+
+        // Pre-load F1 car graphic
+        const f1CarImage = document.querySelector('.image-container img');
+        f1CarImage.src = 'https://i.imgur.com/v8Fk66B.png'; // Placeholder, replace with your actual F1 car image
+        f1CarImage.alt = 'F1 Car with MEV Telemetry';
+    </script>
+</body>
+
+</html>
